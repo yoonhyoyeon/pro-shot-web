@@ -16,6 +16,10 @@ npm test         # 단위 테스트 (파일 검증, 좌표 변환, 오류 코드
 
 - 배포 서버: `https://jun-3s--soccer-shot-api-fastapi-app.us-east.modal.run` (스웨거 `/docs`, 2026-11-16 Modal로 이전, 분석 모델 포함). 이전 Render 무료 서버는 메모리 512MB를 넘어 분석을 돌릴 수 없습니다.
 - 서버는 작업을 메모리에만 두므로 서버가 내려가면(사용이 없을 때) 이전 분석 id는 404가 됩니다.
+- 서버(Modal)는 5분 동안 요청이 없으면 내려가고 다음 요청 때 다시 켜집니다. 앱을 열 때와 영상을 고를 때 가벼운 요청(`GET /camera-profiles`)으로 미리 깨우고, 업로드 후 서버 응답이 5초 넘게 늦으면 '분석 서버를 준비하고 있어요' 안내를 띄웁니다.
+- 업로드 시간 제한은 전체 시간이 아니라 멈춤 기준입니다: 업로드 중 30초 동안 보낸 양이 늘지 않거나, 다 보낸 뒤 90초 안에 응답이 없으면 시간 초과 (`UPLOAD_TIMEOUTS`, `src/api/httpApi.ts`). 업로드 중에는 보낸 양과 남은 시간을 표시합니다.
+- 분석 도중 연결이 끊기면 '다시 연결'로 같은 작업을 이어 받습니다(`GET /analyses/{id}/result`로 확인, 사라졌으면 자동으로 다시 업로드).
+- 웹 폰트는 `public/fonts/`에서 직접 제공합니다(Google Fonts 미사용). 업로드 화면 외의 화면(결과·촬영 가이드·카메라 보정)은 따로 나눠 받습니다.
 - 서버 재시작 없이 Mock으로 보기: `http://localhost:5173/?api=mock`
 - 사용성 테스트용 주소: `?test=1` (서버 상태와 상관없이 Mock으로 동작)
 - 업로드 없이 결과 화면 확인: `http://localhost:5173/?analysis=sample-valid` (예시 작업 id: `sample-valid`, `sample-portrait`, `sample-no-ball`, `sample-low-confidence`, `sample-track-short`)

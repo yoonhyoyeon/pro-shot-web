@@ -1,11 +1,25 @@
 import type { AnalysisErrorCode, AnalysisEvent, SelectedVideo } from '../types/analysis'
 import type { CalibrationErrorCode, CalibrationStatus } from '../types/calibration'
 
+/** 업로드한 양 (byte). 남은 시간 계산에 쓴다 */
+export interface UploadBytes {
+  loaded: number
+  total: number
+}
+
 export interface UploadOptions {
   /** 업로드 진행률 0~100 */
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number, bytes?: UploadBytes) => void
+  /** 파일을 모두 보내고 서버 응답을 기다리기 시작할 때 */
+  onSent?: () => void
   signal?: AbortSignal
 }
+
+/**
+ * 연결이 끊긴 분석 작업이 서버에 남아 있는지.
+ * running: 분석 중 · done: 결과가 나와 있음 · missing: 서버에 없음(서버가 다시 시작되어 작업이 사라짐)
+ */
+export type AnalysisJobState = 'running' | 'done' | 'missing'
 
 export interface AnalysisUploadOptions extends UploadOptions {
   /** 적용할 카메라 보정. 없으면 백엔드 기본값으로 분석 */
@@ -21,6 +35,10 @@ export interface AnalysisApi {
   createAnalysis(video: SelectedVideo, options?: AnalysisUploadOptions): Promise<{ analysisId: string }>
   /** GET /analyses/{id}/events (SSE) — 진행 이벤트 구독. 반환값은 구독 해제 함수 */
   subscribe(analysisId: string, onEvent: (event: AnalysisEvent) => void): () => void
+  /** GET /analyses/{id}/result — 연결이 끊긴 뒤 다시 시도할 때, 영상을 다시 올리지 않고 이어 받을 수 있는지 확인 */
+  checkAnalysis(analysisId: string): Promise<AnalysisJobState>
+  /** 쉬고 있는 서버를 미리 깨운다. 사용자가 영상을 고르는 동안 서버가 준비되도록 */
+  warmUp(): void
 }
 
 /** 카메라 보정. 분석보다 짧고 단계 구분이 없어 SSE 대신 상태 조회(폴링)를 쓴다 */

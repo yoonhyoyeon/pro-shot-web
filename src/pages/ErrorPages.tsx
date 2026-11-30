@@ -68,6 +68,11 @@ interface ErrorPageProps<C> {
   onBack: () => void
 }
 
+interface NetworkErrorPageProps extends ErrorPageProps<ConnectionErrorCode> {
+  /** 분석 중에 연결만 끊겨, 다시 시도하면 영상을 다시 올리지 않고 이어 받을 수 있음 */
+  resumable?: boolean
+}
+
 /** 분석 실패 원인별 안내 */
 const FAILURE_COPY: Record<AnalysisFailureCode, { title: string; description: string; solution: string }> = {
   BALL_NOT_DETECTED: {
@@ -162,25 +167,34 @@ const NETWORK_TIPS = [
   '영상 파일이 손상되지 않았는지 확인해주세요',
 ]
 
+/** 분석 도중 연결이 끊긴 경우. 서버의 분석은 계속 진행되므로 이어 받기를 안내한다 */
+const RESUME_DESCRIPTION = '분석 도중 서버와의 연결이 끊어졌습니다. 분석은 서버에서 계속 진행되고 있을 수 있어요.'
+const RESUME_TIPS = [
+  '인터넷 연결 상태를 확인해주세요',
+  '다시 연결하면 영상을 다시 올리지 않고 진행 중인 분석을 이어서 받아요',
+  '서버가 다시 시작되어 분석 기록이 사라졌다면 영상을 자동으로 다시 올려요',
+]
+
 /** 서버·네트워크 통신에 실패한 경우 */
-export function NetworkErrorPage({ code, rawCode, onRetry, onBack }: ErrorPageProps<ConnectionErrorCode>) {
+export function NetworkErrorPage({ code, rawCode, resumable, onRetry, onBack }: NetworkErrorPageProps) {
   const copy = CONNECTION_COPY[code]
+  const tips = resumable ? RESUME_TIPS : NETWORK_TIPS
   return (
     <ErrorLayout
       icon={wifiOffIcon}
       iconBg="bg-white/5"
       badge={<StatusBadge>{copy.badge}</StatusBadge>}
       title={copy.title}
-      description={(rawCode && CONNECTION_DESCRIPTION_BY_RAW[rawCode]) || copy.description}
+      description={(rawCode && CONNECTION_DESCRIPTION_BY_RAW[rawCode]) || (resumable ? RESUME_DESCRIPTION : copy.description)}
       code={rawCode ?? code}
-      primaryLabel="다시 시도"
+      primaryLabel={resumable ? '다시 연결' : '다시 시도'}
       secondaryLabel="처음으로"
       onPrimary={onRetry}
       onSecondary={onBack}
     >
       <Card className="p-4">
         <ol className="flex flex-col gap-2.5">
-          {NETWORK_TIPS.map((tip, i) => (
+          {tips.map((tip, i) => (
             <li key={tip} className="flex gap-2.5">
               <span className="text-fg-subtle mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-white/8 font-mono text-[9px] leading-[13.5px]">
                 {i + 1}

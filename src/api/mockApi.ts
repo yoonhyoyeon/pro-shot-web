@@ -41,15 +41,16 @@ function resultFor(video: SelectedVideo | undefined, scenario: MockScenario): An
 }
 
 /** 파일 크기에 비례한 업로드 시간 흉내 (1.2~2.5초) */
-function fakeUpload(video: SelectedVideo, { onProgress, signal }: UploadOptions = {}): Promise<void> {
+function fakeUpload(video: SelectedVideo, { onProgress, onSent, signal }: UploadOptions = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     const duration = Math.min(2500, 1200 + video.size / 50_000)
     const started = performance.now()
     const timer = window.setInterval(() => {
       const percent = Math.min(100, Math.round(((performance.now() - started) / duration) * 100))
-      onProgress?.(percent)
+      onProgress?.(percent, { loaded: Math.round((video.size * percent) / 100), total: video.size })
       if (percent >= 100) {
         window.clearInterval(timer)
+        onSent?.()
         resolve()
       }
     }, 80)
@@ -85,6 +86,12 @@ export function createMockApi(): AnalysisApi & CalibrationApi {
       nextScenario = 'success'
       return startMockAnalysis({ scenario, onEvent, result: resultFor(video, scenario) })
     },
+
+    async checkAnalysis(analysisId) {
+      return jobs.has(analysisId) ? 'running' : 'missing'
+    },
+
+    warmUp() {},
 
     async createCalibration(video, options) {
       await fakeUpload(video, options)

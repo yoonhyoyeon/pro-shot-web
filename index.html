@@ -5,12 +5,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#08110f" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <!-- 첫 화면 제목·숫자에 쓰는 폰트는 JS가 화면을 그리기 전에 미리 받는다 (폰트 정의는 src/index.css) -->
+    <link rel="preload" href="/fonts/barlow-condensed-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>PRO SHOT Analyzer</title>
   </head>
   <body>
