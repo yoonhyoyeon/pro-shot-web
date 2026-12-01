@@ -28,6 +28,23 @@ export type AnalysisStatus = 'VALID' | 'PARTIAL'
 /** 골인 추정. 영상만으로 골라인 통과를 확정할 수 없으면 판정 보류(UNDETERMINED) */
 export type GoalStatus = 'GOAL' | 'OUTSIDE' | 'UNDETERMINED'
 
+/**
+ * 화면에 표시하는 골인 판정의 근거 (백엔드 goal_verdict.basis, 11/30 추가)
+ * - MEASURED_PLANE_ESTIMATE: 골대 실측 면으로 계산한 통과 추정 (가장 믿을 만함)
+ * - VIDEO_NET_AND_BALL_EVIDENCE: 골망이 흔들리고 이후에도 공이 골대 안에서 보임 (영상 근거, 계측 아님)
+ * - USER_REVIEW: 사용자가 골인으로 확인한 영상 (시연용)
+ */
+export type GoalBasis = 'MEASURED_PLANE_ESTIMATE' | 'VIDEO_NET_AND_BALL_EVIDENCE' | 'USER_REVIEW'
+
+/** 화면에 표시할 골인 판정과 근거. 계측(goal)이 보류여도 영상 근거로 판정이 날 수 있다 */
+export interface GoalVerdict {
+  status: GoalStatus
+  /** 판정을 못 하면 null */
+  basis: GoalBasis | null
+  /** 판정 근거가 된 프레임 번호 */
+  evidence_frames: number[]
+}
+
 /** 화면에서 쓰는 분석 결과. HTTP 응답은 api/serverMapping.ts에서 이 형태로 바꾼다 */
 export interface AnalysisResult {
   status: AnalysisStatus
@@ -39,7 +56,10 @@ export interface AnalysisResult {
   score_max: number
   /** 일부 근거로만 채점했는지 */
   score_partial: boolean
+  /** 골대 실측 면으로 계산한 골인 추정(goal_status). 점수 기준을 정할 때 쓴다 */
   goal: GoalStatus
+  /** 화면에 표시할 판정. 없으면(이전 서버) goal을 그대로 표시 */
+  goal_verdict?: GoalVerdict
   /** 속도를 보류한 이유. 서버의 세부 실패 코드(failure_detail). PARTIAL일 때만 */
   hold_reason?: string
   confidence: number

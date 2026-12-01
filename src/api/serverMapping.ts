@@ -1,4 +1,13 @@
-import type { AnalysisResult, AnalysisStepId, GoalArea, GoalStatus, Size, TrajectoryPoint } from '../types/analysis'
+import type {
+  AnalysisResult,
+  AnalysisStepId,
+  GoalArea,
+  GoalBasis,
+  GoalStatus,
+  GoalVerdict,
+  Size,
+  TrajectoryPoint,
+} from '../types/analysis'
 import type { CalibrationStatus } from '../types/calibration'
 import { trimAfterFlight } from '../utils/trajectory'
 
@@ -36,6 +45,25 @@ export interface ServerAnalysisResult {
   failure_detail?: string
   /** 11/16 추가. 골대 사각형(왼쪽 위·오른쪽 아래). 궤적과 같은 원본 좌표계. 골대를 못 찾으면 null */
   goal_area?: { x1: number; y1: number; x2: number; y2: number } | null
+  /**
+   * 11/30 추가. 화면에 표시할 골인 판정과 근거. goal_status가 보류여도 골망 움직임으로 판정이 날 수 있다.
+   * 판정 자체가 없으면 null. 명세에 없는 값은 서버가 null로 보낸다
+   */
+  goal_verdict?: { status: GoalStatus; basis: string | null; evidence_frames?: number[] } | null
+}
+
+const GOAL_STATUSES: GoalStatus[] = ['GOAL', 'OUTSIDE', 'UNDETERMINED']
+const GOAL_BASES: GoalBasis[] = ['MEASURED_PLANE_ESTIMATE', 'VIDEO_NET_AND_BALL_EVIDENCE', 'USER_REVIEW']
+
+/**
+ * 서버 판정 → 화면 판정. 모르는 판정 값이면 버린다.
+ * 근거가 없거나 모르는 근거의 골인·노골은 확정처럼 보이지 않도록 판정 보류로 낮춘다
+ */
+export function toGoalVerdict(raw: ServerAnalysisResult['goal_verdict']): GoalVerdict | undefined {
+  if (!raw || !GOAL_STATUSES.includes(raw.status)) return undefined
+  const basis = raw.basis && (GOAL_BASES as string[]).includes(raw.basis) ? (raw.basis as GoalBasis) : null
+  const status = basis || raw.status === 'UNDETERMINED' ? raw.status : 'UNDETERMINED'
+  return { status, basis: status === 'UNDETERMINED' ? null : basis, evidence_frames: raw.evidence_frames ?? [] }
 }
 
 /** 서버의 골대 사각형(두 꼭짓점) → 화면 형식(위치·크기). 없거나 크기가 0 이하면 그리지 않는다 */
@@ -112,7 +140,8 @@ export interface ResultMedia {
 
 /**
  * 성공한 분석 결과 → 화면 결과.
- * - 골인: goal_status로 골인·골대 밖·판정 보류를 구분 (없으면 goal 값으로, false는 판정 보류로 본다)
+ * - 골인: goal_status로 골인·골대 밖·판정 보류를 구분 (없으면 goal 값으로, false는 판정 보류로 본다).
+ *   화면에 표시할 판정은 goal_verdict(근거 포함)로 따로 옮긴다
  * - 점수: 미평가면 null (서버는 0을 보냄). 만점(score_max)과 일부 채점 여부를 함께 옮긴다
  * - 궤적: 공이 골대에 닿은 뒤 골망·바닥에서 움직인 점은 뺀다 (trimAfterFlight)
  * - 골대 영역: 두 꼭짓점 → 위치·크기
@@ -127,6 +156,7 @@ export function toAnalysisResult(raw: ServerAnalysisResult, media: ResultMedia):
     score_max: raw.score_max ?? 100,
     score_partial: raw.score_partial ?? false,
     goal: raw.goal_status ?? (raw.goal ? 'GOAL' : 'UNDETERMINED'),
+    goal_verdict: toGoalVerdict(raw.goal_verdict),
     goal_area: toGoalArea(raw.goal_area),
     confidence: raw.confidence,
     frames_tracked: trajectory.length,

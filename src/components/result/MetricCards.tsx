@@ -1,5 +1,5 @@
 import infoIcon from '../../assets/icons/info.svg'
-import type { GoalStatus } from '../../types/analysis'
+import type { GoalBasis, GoalStatus, GoalVerdict } from '../../types/analysis'
 import { FAILURE_DETAIL_COPY, SPEED_HOLD_FALLBACK } from '../../utils/failureCopy'
 import { formatScoreMax } from '../../utils/scoreNote'
 import { Card, Eyebrow } from '../common/Card'
@@ -71,14 +71,37 @@ const GOAL_LABEL: Record<GoalStatus, { text: string; color: string }> = {
   UNDETERMINED: { text: '판정 보류', color: 'text-fg-muted' },
 }
 
-/** 슈팅의 핵심 결과라 속도·점수와 비슷한 크기로 표시 */
-export function GoalResult({ goal }: { goal: GoalStatus }) {
-  const label = GOAL_LABEL[goal]
+/**
+ * 판정 근거 문구. 영상 근거는 실측이 아니므로 확정 판정처럼 읽히지 않게 따로 표시한다 (백엔드 연동 가이드)
+ */
+const BASIS_COPY: Record<GoalBasis, { badge: string; note: string }> = {
+  MEASURED_PLANE_ESTIMATE: { badge: '실측 판정', note: '골대 실측 정보로 골라인 통과를 계산했어요' },
+  VIDEO_NET_AND_BALL_EVIDENCE: {
+    badge: '영상 근거',
+    note: '골망이 흔들리고 공이 골대 안에서 보였어요 · 실측이 아닌 영상 근거예요',
+  },
+  USER_REVIEW: { badge: '사용자 확인', note: '사용자가 확인한 결과예요' },
+}
+
+/**
+ * 슈팅의 핵심 결과라 속도·점수와 비슷한 크기로 표시.
+ * 서버가 화면용 판정(goal_verdict)을 보내면 그것을 근거와 함께 보여 주고, 없으면 계측 결과(goal)를 보여 준다
+ */
+export function GoalResult({ goal, verdict }: { goal: GoalStatus; verdict?: GoalVerdict }) {
+  const status = verdict?.status ?? goal
+  const label = GOAL_LABEL[status]
+  const basis = verdict?.basis ? BASIS_COPY[verdict.basis] : null
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span className="text-fg-muted text-sm leading-5">골인 여부</span>
       <span className={`font-display text-[36px] leading-10 tracking-[1px] ${label.color}`}>{label.text}</span>
-      {goal === 'UNDETERMINED' && (
+      {basis && (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 self-center">
+          <StatusBadge tone={verdict?.basis === 'MEASURED_PLANE_ESTIMATE' ? 'accent' : 'warn'}>{basis.badge}</StatusBadge>
+          <span className="text-fg-subtle text-xs leading-4 break-keep">{basis.note}</span>
+        </span>
+      )}
+      {status === 'UNDETERMINED' && (
         <span className="text-fg-subtle text-xs leading-4 break-keep">영상만으로는 골라인 통과를 확정하기 어려워요</span>
       )}
     </p>

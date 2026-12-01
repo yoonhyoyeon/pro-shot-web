@@ -47,7 +47,7 @@ export function ResultPage({ result, onRestart, onGuideClick }: ResultPageProps)
       {advice && <RetakePrompt advice={advice} onRetake={onRestart} onGuideClick={onGuideClick} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-7 pb-3">
-        <GoalResult goal={result.goal} />
+        <GoalResult goal={result.goal} verdict={result.goal_verdict} />
         <ConfidenceMeter confidence={result.confidence} />
       </div>
 
